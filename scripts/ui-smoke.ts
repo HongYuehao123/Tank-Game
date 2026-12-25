@@ -192,6 +192,142 @@ console.log('StartScreen — First-to-x');
   check('scoreboard uses player/AI colors', !!score && score.style.color !== '');
 }
 
+console.log('Mobile StartScreen & TouchControls');
+{
+  const { applyViewportClasses } = await import('../src/ui/viewport');
+  const { TouchControls } = await import('../src/ui/TouchControls');
+
+  const origW = dom.window.innerWidth;
+  const origH = dom.window.innerHeight;
+  Object.defineProperty(dom.window, 'innerWidth', { value: 390, configurable: true, writable: true });
+  Object.defineProperty(dom.window, 'innerHeight', { value: 844, configurable: true, writable: true });
+  const mode = applyViewportClasses(dom.window.document);
+  check('mobile portrait viewport detected', mode === 'mobile-portrait' && dom.window.document.body.classList.contains('mobile-mode'));
+
+  const mobileOverlays = dom.window.document.createElement('div');
+  dom.window.document.body.appendChild(mobileOverlays);
+  let mobileCaptured: MatchConfig | null = null;
+  new StartScreen(mobileOverlays, (cfg) => (mobileCaptured = cfg));
+
+  const mobileControlSection = mobileOverlays.querySelector('#control-section')!;
+  check('mobile hides control section in PvE mode', mobileControlSection.classList.contains('hidden'));
+
+  const ftxRadio = mobileOverlays.querySelector<HTMLInputElement>('input[name="mode"][value="first-to-x"]')!;
+  ftxRadio.checked = true;
+  ftxRadio.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+  check('mobile hides control section in first-to-x mode', mobileControlSection.classList.contains('hidden'));
+
+  const pveRadio = mobileOverlays.querySelector<HTMLInputElement>('input[name="mode"][value="pve"]')!;
+  pveRadio.checked = true;
+  pveRadio.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
+
+  const advSection = mobileOverlays.querySelector('#advanced-section')!;
+  const advToggle = mobileOverlays.querySelector<HTMLButtonElement>('#advanced-toggle')!;
+  const advSummary = mobileOverlays.querySelector('#advanced-summary')!;
+  check('Arena Settings starts collapsed', !advSection.classList.contains('open'));
+  check('Arena Settings summary shows default', advSummary.textContent === '12×12 · 1×', advSummary.textContent ?? '');
+  advToggle.click();
+  check('Arena Settings expands on click', advSection.classList.contains('open'));
+
+  const aiPlus = mobileOverlays.querySelector<HTMLButtonElement>('.stepper-btn[data-target="ai-count"][data-delta="1"]')!;
+  aiPlus.click();
+  check(
+    'AI Count stepper increments value',
+    (mobileOverlays.querySelector('#ai-count') as HTMLInputElement).value === '4',
+  );
+  const widthPlus = mobileOverlays.querySelector<HTMLButtonElement>('.stepper-btn[data-target="board-width"][data-delta="1"]')!;
+  widthPlus.click();
+  check(
+    'Board Width stepper increments and updates summary',
+    (mobileOverlays.querySelector('#board-width') as HTMLInputElement).value === '13' &&
+      advSummary.textContent === '13×12 · 1×',
+    advSummary.textContent ?? '',
+  );
+
+  (mobileOverlays.querySelector('#start-btn') as HTMLButtonElement).click();
+  const mobileCfg = mobileCaptured as MatchConfig | null;
+  check(
+    'mobile START emits classic controlMode',
+    !!mobileCfg && mobileCfg.controlMode === 'classic' && mobileCfg.aiCount === 4 && mobileCfg.width === 13,
+    JSON.stringify(mobileCfg),
+  );
+
+  // TouchControls multi-touch tests
+  const leftZone = dom.window.document.createElement('div');
+  const rightZone = dom.window.document.createElement('div');
+  dom.window.document.body.appendChild(leftZone);
+  dom.window.document.body.appendChild(rightZone);
+  const inputState: {
+    keys: Record<string, boolean>;
+    mouse: { x: number; y: number };
+    shoot: boolean;
+    shootHeld: boolean;
+    joystick: { x: number; y: number; active: boolean };
+  } = {
+    keys: {},
+    mouse: { x: 0, y: 0 },
+    shoot: false,
+    shootHeld: false,
+    joystick: { x: 0, y: 0, active: false },
+  };
+  const touchControls = new TouchControls(leftZone, rightZone, () => inputState);
+  touchControls.show();
+
+  const pad = leftZone.querySelector<HTMLElement>('.joystick-pad')!;
+  const base = leftZone.querySelector<HTMLElement>('.joystick-base')!;
+  const fireBtn = rightZone.querySelector<HTMLButtonElement>('#touch-fire')!;
+  base.getBoundingClientRect = () =>
+    ({ left: 0, top: 0, width: 120, height: 120, right: 120, bottom: 120, x: 0, y: 0, toJSON() {} }) as DOMRect;
+
+  const makePointerEvent = (type: string, pointerId: number, clientX: number, clientY: number) => {
+    const ev = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX, clientY, button: 0 });
+    Object.defineProperty(ev, 'pointerId', { value: pointerId });
+    Object.defineProperty(ev, 'pointerType', { value: 'touch' });
+    return ev;
+  };
+
+  pad.dispatchEvent(makePointerEvent('pointerdown', 1, 75, 60));
+  check(
+    'joystick aim zone sets active and is-aiming',
+    inputState.joystick.active === true &&
+      base.classList.contains('is-aiming') &&
+      !base.classList.contains('is-driving'),
+    JSON.stringify(inputState.joystick),
+  );
+
+  pad.dispatchEvent(makePointerEvent('pointermove', 1, 110, 60));
+  check(
+    'joystick outer zone sets is-driving',
+    base.classList.contains('is-driving'),
+    JSON.stringify(inputState.joystick),
+  );
+
+  fireBtn.dispatchEvent(makePointerEvent('pointerdown', 2, 0, 0));
+  check(
+    'fire press latches shoot/shootHeld while joystick stays active',
+    inputState.shoot === true && inputState.shootHeld === true && inputState.joystick.active === true,
+  );
+
+  fireBtn.dispatchEvent(makePointerEvent('pointerup', 2, 0, 0));
+  check(
+    'fire release clears shootHeld while joystick stays active',
+    inputState.shootHeld === false && inputState.joystick.active === true,
+  );
+
+  touchControls.reset();
+  check(
+    'touchControls.reset clears joystick and shootHeld',
+    inputState.joystick.active === false && inputState.shootHeld === false,
+  );
+
+  mobileOverlays.remove();
+  leftZone.remove();
+  rightZone.remove();
+  Object.defineProperty(dom.window, 'innerWidth', { value: origW, configurable: true, writable: true });
+  Object.defineProperty(dom.window, 'innerHeight', { value: origH, configurable: true, writable: true });
+  applyViewportClasses(dom.window.document);
+}
+
 console.log('');
 if (failures === 0) {
   console.log('ALL UI SMOKE CHECKS PASSED ✅');

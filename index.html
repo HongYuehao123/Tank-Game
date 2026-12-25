@@ -2,15 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
     <title>Tank Battle — 坦克动荡2-style</title>
   </head>
   <body>
     <div id="app">
       <div id="hud-bar"></div>
-      <div id="game-container">
-        <canvas id="game-canvas" width="720" height="720"></canvas>
-        <div id="overlays"></div>
+      <div id="play-stage">
+        <div id="touch-left" class="touch-zone touch-zone-left hidden"></div>
+        <div id="game-container">
+          <canvas id="game-canvas" width="720" height="720"></canvas>
+          <div id="overlays"></div>
+        </div>
+        <div id="touch-right" class="touch-zone touch-zone-right hidden"></div>
       </div>
       <div id="hint-bar"></div>
     </div>

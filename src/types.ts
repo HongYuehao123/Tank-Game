@@ -2,11 +2,23 @@ export type GameMode = 'pve' | 'ffa' | 'first-to-x';
 export type ControlMode = 'classic' | 'modern';
 export type Phase = 'idle' | 'playing' | 'paused' | 'over';
 
+export interface JoystickInput {
+  /** Normalized stick offset on screen axes (+x right, +y down), magnitude in [0, 1]. */
+  x: number;
+  y: number;
+  /** True while the virtual joystick is actively being held. */
+  active: boolean;
+}
+
 export interface InputState {
   keys: Record<string, boolean>;
   mouse: { x: number; y: number };
   /** Edge-latched: set on press, consumed by the player's update. */
   shoot: boolean;
+  /** Level-triggered fire button hold (mobile touch button). */
+  shootHeld?: boolean;
+  /** Virtual joystick state for mobile touch control. */
+  joystick?: JoystickInput;
 }
 
 export interface MatchConfig {

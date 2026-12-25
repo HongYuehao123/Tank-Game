@@ -21,9 +21,10 @@ whole game is a static site that runs anywhere.
 - **Two game modes**
   - **Player vs AutoPlayers** — you against a chosen number of AI tanks.
   - **AutoPlayers vs AutoPlayers** — an AI-only free-for-all you can sit back and watch.
-- **Two control schemes**
+- **Two control schemes (desktop)**
   - **Classic (Robot Centered)** — tank-relative: drive forward/back, turn, fire.
   - **Modern (Field Centered)** — screen-relative WASD movement with mouse aiming.
+- **Mobile adaptation** — compact mobile Start Screen (collapsible Arena Settings with `−/+` steppers, Control Mode selector omitted on touch/small screens), dual portrait & landscape layouts, and a multi-touch 360° virtual joystick (inner ring aims in place, outer ring turns and moves) plus a fire button with cooldown ring.
 - **Procedural arenas** — walls are thin segments along a grid (a maze of wall
   lines, not filled blocks); every cell interior is walkable. Board width and
   height are independent (5–20 cells each).
@@ -51,9 +52,10 @@ whole game is a static site that runs anywhere.
 | ----------------------- | ---------------------------- | --------------------------------- |
 | Classic (Robot Centered) | **W**/**S** drive, **A**/**D** turn | **Space** to fire          |
 | Modern (Field Centered)  | **WASD** move (field axes)   | Mouse aims, **Click** / **Space** fires |
+| Mobile Touch             | Virtual joystick (inner ring aims in place, outer ring moves) | **FIRE** button (tap or hold) |
 
 - **P** or **Esc** pauses / resumes.
-- **Space** fires in both modes.
+- **Space** fires in both desktop modes.
 
 ## 🕹️ How to play
 

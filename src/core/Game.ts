@@ -19,7 +19,13 @@ export class Game {
   player: Player | null = null;
   time = 0;
 
-  input: InputState = { keys: {}, mouse: { x: 0, y: 0 }, shoot: false };
+  input: InputState = {
+    keys: {},
+    mouse: { x: 0, y: 0 },
+    shoot: false,
+    shootHeld: false,
+    joystick: { x: 0, y: 0, active: false },
+  };
 
   private accumulator = 0;
   private justEnded = false;
@@ -45,7 +51,13 @@ export class Game {
     this.time = 0;
     this.accumulator = 0;
     this.justEnded = false;
-    this.input = { keys: {}, mouse: { x: 0, y: 0 }, shoot: false };
+    this.input = {
+      keys: {},
+      mouse: { x: 0, y: 0 },
+      shoot: false,
+      shootHeld: false,
+      joystick: { x: 0, y: 0, active: false },
+    };
 
     // First-to-x is a fixed 1v1: the human player plus exactly one AutoPlayer.
     const isPlayerMode = config.mode === 'pve' || config.mode === 'first-to-x';
@@ -91,11 +103,20 @@ export class Game {
   }
 
   pause(): void {
-    if (this.phase === 'playing') this.phase = 'paused';
+    if (this.phase === 'playing') {
+      this.phase = 'paused';
+      this.clearTransientInput();
+    }
   }
 
   resume(): void {
     if (this.phase === 'paused') this.phase = 'playing';
+  }
+
+  private clearTransientInput(): void {
+    this.input.shoot = false;
+    this.input.shootHeld = false;
+    this.input.joystick = { x: 0, y: 0, active: false };
   }
 
   private step(dt: number): void {
@@ -143,5 +164,6 @@ export class Game {
     this.time = 0;
     this.accumulator = 0;
     this.justEnded = false;
+    this.clearTransientInput();
   }
 }

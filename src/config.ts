@@ -15,6 +15,10 @@ export const WALL_THICKNESS = 6; // base thickness of wall lines
 export const TANK_SPEED = 150; // px/s (1.25× base)
 export const TANK_ROT_SPEED = 3.6; // rad/s (classic player mode)
 export const MODERN_ROT_SPEED = 10; // rad/s (modern mouse-aim turn rate)
+export const JOYSTICK_DEADZONE = 0.12; // ignore thumb jitter below 12% deflection
+export const JOYSTICK_MOVE_THRESHOLD = 0.42; // 12%–42% aim in place; >=42% rotate + move
+export const JOYSTICK_FULL_SPEED_RADIUS = 0.92; // reaches 100% move speed at 92% deflection
+export const JOYSTICK_ROT_SPEED = 8.0; // rad/s wall-clamped turn rate
 
 export const AI_SPEED = 135; // px/s (1.25× base)
 export const AI_ROT_SPEED = 3.0; // rad/s

@@ -12,7 +12,15 @@ import { Player } from '../src/entities/Player';
 import { AutoPlayer } from '../src/entities/AutoPlayer';
 import { movePointWithBounces, bulletHitsTank } from '../src/core/Collision';
 import { vec2 } from '../src/math/Vec2';
-import { FIXED_DT, BASE_CELL, TANK_WID, TANK_LEN, BULLET_SPEED, TOURNAMENT_AI_COLOR } from '../src/config';
+import {
+  FIXED_DT,
+  BASE_CELL,
+  TANK_WID,
+  TANK_LEN,
+  BULLET_SPEED,
+  TOURNAMENT_AI_COLOR,
+  SHOOT_COOLDOWN,
+} from '../src/config';
 
 // Base-size world (huge viewport → scale 1) for deterministic geometry tests.
 const METRICS = computeWorldMetrics(20, 20, 100000, 100000);
@@ -272,6 +280,63 @@ console.log('Speed multiplier');
   const pSlow = gSlow.player as Player;
   const pFast = gFast.player as Player;
   check('2× config speeds up the player tank in-game', pFast.speed > 1.9 * pSlow.speed, `${pSlow.speed.toFixed(1)} → ${pFast.speed.toFixed(1)}`);
+}
+
+console.log('Virtual joystick controls');
+{
+  const b = new Board(8, 8, false, METRICS, 42);
+  b.wallsInBBox = () => [];
+  const start = b.cellCenter(4, 4);
+  const player = new Player(b, start, 'You', '#385B45', METRICS);
+  player.angle = Math.PI / 2;
+
+  // Inside deadzone: neither moves nor rotates.
+  player.input = { keys: {}, mouse: { x: 0, y: 0 }, shoot: false, shootHeld: false, joystick: { x: 0.05, y: 0.05, active: true } };
+  player.update(0.1);
+  check(
+    'joystick deadzone prevents movement and rotation',
+    Math.hypot(player.pos.x - start.x, player.pos.y - start.y) < 1e-9 &&
+      Math.abs(player.angle - Math.PI / 2) < 1e-9,
+  );
+
+  // Inside aim-in-place ring: rotates toward 0 while staying at exact same position.
+  player.input.joystick = { x: 0.25, y: 0, active: true };
+  for (let i = 0; i < 30; i++) player.update(FIXED_DT);
+  check(
+    'joystick aim-in-place ring rotates without moving',
+    Math.hypot(player.pos.x - start.x, player.pos.y - start.y) === 0 &&
+      player.angle < Math.PI / 2 - 0.1,
+    `dist=${Math.hypot(player.pos.x - start.x, player.pos.y - start.y).toFixed(4)} angle=${player.angle.toFixed(2)}`,
+  );
+
+  // Outer move zone: rotates toward 0 and moves in +x direction while staying in bounds.
+  const posBeforeMove = { x: player.pos.x, y: player.pos.y };
+  player.input.joystick = { x: 0.95, y: 0, active: true };
+  for (let i = 0; i < 40; i++) player.update(FIXED_DT);
+  check(
+    'joystick outer zone rotates toward target and moves in +x',
+    Math.abs(player.angle) < 0.05 &&
+      player.pos.x > posBeforeMove.x + 1 &&
+      player.pos.x > 0 &&
+      player.pos.x < b.canvasW &&
+      player.pos.y > 0 &&
+      player.pos.y < b.canvasH,
+    `pos=(${player.pos.x.toFixed(1)},${player.pos.y.toFixed(1)}) angle=${player.angle.toFixed(3)}`,
+  );
+
+  // shootHeld fires immediately and fires again after SHOOT_COOLDOWN elapses.
+  player.fired.length = 0;
+  player.cooldown = 0;
+  player.input.shootHeld = true;
+  player.update(FIXED_DT);
+  const firstShot = player.fired.length;
+  const steps = Math.ceil((SHOOT_COOLDOWN + 0.05) / FIXED_DT);
+  for (let i = 0; i < steps; i++) player.update(FIXED_DT);
+  check(
+    'shootHeld fires immediately and repeats after cooldown',
+    firstShot === 1 && player.fired.length >= 2,
+    `firstShot=${firstShot} total=${player.fired.length}`,
+  );
 }
 
 console.log('');

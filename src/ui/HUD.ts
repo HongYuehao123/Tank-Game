@@ -18,15 +18,18 @@ export class HUD {
   private targetEl: HTMLElement;
   private onPauseCb: () => void;
   private onRestartCb: () => void;
+  private onMenuCb?: () => void;
 
   constructor(
     bar: HTMLElement,
     hintBar: HTMLElement,
     onPause: () => void,
     onRestart: () => void,
+    onMenu?: () => void,
   ) {
     this.onPauseCb = onPause;
     this.onRestartCb = onRestart;
+    this.onMenuCb = onMenu;
 
     this.el = document.createElement('div');
     this.el.className = 'hud hidden';
@@ -46,6 +49,7 @@ export class HUD {
       <div class="hud-right">
         <button class="btn-ghost" id="hud-pause">Pause</button>
         <button class="btn-ghost" id="hud-restart">Restart</button>
+        <button class="btn-ghost${onMenu ? '' : ' hidden'}" id="hud-menu">Menu</button>
       </div>
     `;
     bar.appendChild(this.el);
@@ -63,6 +67,10 @@ export class HUD {
     this.aiScoreEl = this.el.querySelector('#ts-ai-score')!;
     this.targetEl = this.el.querySelector('#ts-target')!;
     this.el.querySelector('#hud-restart')!.addEventListener('click', () => this.onRestartCb());
+    const menuBtn = this.el.querySelector<HTMLButtonElement>('#hud-menu')!;
+    if (this.onMenuCb) {
+      menuBtn.addEventListener('click', () => this.onMenuCb?.());
+    }
     this.pauseBtn.addEventListener('click', () => {
       this.onPauseCb();
       this.setPaused(this.pauseBtn.textContent === 'Resume');
